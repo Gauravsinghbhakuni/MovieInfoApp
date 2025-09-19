@@ -1,0 +1,172 @@
+﻿@{
+    ViewBag.Title = "Movie Info App";
+}
+
+<style>
+    body {
+        background: #1e1111;
+        color: #f5f5f5;
+        font-family: 'Segoe UI', sans-serif;
+    }
+
+    h2 {
+        text-align: center;
+        margin-top: 20px;
+        color: #f5c518; /* IMDb yellow */
+    }
+
+    .search-container {
+        display: flex;
+        justify-content: center;
+        margin: 30px 0;
+    }
+
+    #movieName {
+        padding: 10px;
+        width: 300px;
+        border-radius: 8px 0 0 8px;
+        border: none;
+        outline: none;
+    }
+
+    #searchBtn {
+        background: #f5c518;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 0 8px 8px 0;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    #searchResults ul {
+        list-style: none;
+        padding: 0;
+        max-width: 400px;
+        margin: auto;
+    }
+
+    #searchResults li {
+        padding: 8px;
+        background: #1f1f1f;
+        border-bottom: 1px solid #333;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+        #searchResults li:hover {
+            background: #333;
+            color: #f5c518;
+        }
+
+    .movie-card {
+        display: flex;
+        background: #1f1f1f;
+        max-width: 1000px;
+        margin: 50px auto;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 0 20px #000;
+    }
+
+    .movie-poster {
+        width: 400px;
+        object-fit: cover;
+    }
+
+    .movie-details {
+        padding: 20px;
+        flex: 1;
+    }
+
+        .movie-details h3 {
+            margin-top: 0;
+            color: #f5c518;
+            font-size: 28px;
+        }
+
+    .rating-badge {
+        background: #f5c518;
+        color: #000;
+        font-weight: bold;
+        padding: 5px 10px;
+        border-radius: 5px;
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+</style>
+
+<h2>Movie Info App</h2>
+
+<div class="search-container">
+    <input type="text" id="movieName" placeholder="Enter movie name" />
+    <button id="searchBtn" onclick="searchMovies()">Search</button>
+   
+
+</div>
+
+<div id="searchResults"></div>
+<div id="movieResult"></div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script>
+    function searchMovies() {
+        var title = $('#movieName').val().trim();
+        if (title === '') { alert('Please enter a movie name!'); return; }
+
+        $.ajax({
+            url: '/Home/SearchMovies',
+            type: 'GET',
+            data: { title: title },
+            success: function (res) {
+                if (res.success) {
+                    var html = '<h3 style="text-align:center;">Search Results</h3><ul>';
+                    res.data.forEach(function (movie) {
+                        html += `<li onclick="getMovieDetails('${movie.imdbID}')">
+                                ${movie.Title} (${movie.Year})
+                             </li>`;
+                    });
+                    html += '</ul>';
+                    $('#searchResults').html(html);
+                    $('#movieResult').html('');
+                } else {
+                    $('#searchResults').html(`<p style="text-align:center;">${res.message}</p>`);
+                    $('#movieResult').html('');
+                }
+            },
+            error: function () { alert('Error fetching search results.'); }
+        });
+    }
+
+    function getMovieDetails(imdbID) {
+        $.ajax({
+            url: '/Home/GetMovie',
+            type: 'GET',
+            data: { imdbID: imdbID },
+            success: function (res) {
+                if (res.success) {
+                    var m = res.data;
+                    var poster = m.Poster !== "N/A" ? m.Poster : 'https://via.placeholder.com/300x450?text=No+Image';
+                    var html = `
+                    <div class="movie-card">
+                        <img class="movie-poster" src="${poster}" />
+                        <div class="movie-details">
+                            <h3>${m.Title} (${m.Year})</h3>
+                            <div class="rating-badge">⭐ ${m.imdbRating}</div>
+                            <p><b>Released:</b> ${m.Released}</p>
+                            <p><b>Genre:</b> ${m.Genre}</p>
+                            <p><b>Director:</b> ${m.Director}</p>
+                            <p><b>Actors:</b> ${m.Actors}</p>
+                            <p><b>Plot:</b> ${m.Plot}</p>
+                        </div>
+                    </div>
+                `;
+                    $('#movieResult').html(html);
+                } else {
+                    $('#movieResult').html(`<p style="text-align:center;">${res.message}</p>`);
+                }
+            },
+            error: function () { alert('Error fetching movie details.'); }
+        });
+    }
+
+</script>
